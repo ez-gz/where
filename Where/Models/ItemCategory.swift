@@ -135,6 +135,37 @@ enum ItemCategory: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 
+    /// Short name for the home grid, where space is tight.
+    var shortTitle: String {
+        switch self {
+        case .tees: "Tees"
+        case .knitwear: "Knitwear"
+        case .outerwear: "Outerwear"
+        case .suits: "Tailoring"
+        case .pants: "Pants"
+        case .dresses: "Dresses"
+        case .coldWeather: "Scarves"
+        case .jewelry: "Jewelry"
+        case .accessories: "Accessories"
+        case .otherClothing: "Other"
+        default: title
+        }
+    }
+
+    /// The pastel behind the category's icon, with a deeper dark-mode partner.
+    var pastel: Color {
+        switch self {
+        case .tees, .shirts: Color(light: 0xFFD9C9, dark: 0x4A2C22)
+        case .knitwear, .suits: Color(light: 0xF3E3C3, dark: 0x41372A)
+        case .outerwear, .activewear: Color(light: 0xD9F0DF, dark: 0x233B2C)
+        case .pants, .shorts, .sleepwear: Color(light: 0xE7DDFB, dark: 0x342C48)
+        case .socks, .underwear, .bras, .swimwear: Color(light: 0xD7E6FF, dark: 0x22314A)
+        case .shoes, .boots: Color(light: 0xFFE9A8, dark: 0x45391C)
+        case .dresses, .hats, .coldWeather: Color(light: 0xFFD6E2, dark: 0x4A2433)
+        case .bags, .jewelry, .accessories, .otherClothing, .thing: Color(light: 0xE9E5DE, dark: 0x34312C)
+        }
+    }
+
     var isClothing: Bool { self != .thing }
 
     /// Head nouns that identify the category. Matched against the *last*

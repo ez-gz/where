@@ -47,12 +47,12 @@ struct CommandResultCard: View {
         case let .list(destination, _):
             listView(place: engine.place(destination.placeID), spot: engine.spot(destination.spotID), needsHere: destination.needsCurrentPlace, engine: engine)
         case let .missing(target, count, phrase):
-            statusView(title: "Mark as missing", target: target, count: count, phrase: phrase, verb: "Mark missing", tint: .orange, engine: engine) {
+            statusView(title: "Mark as missing", target: target, count: count, phrase: phrase, verb: "Mark missing", tint: Theme.missing, engine: engine) {
                 let changed = engine.markMissing(target, count: count)
                 return changed.count == 1 ? "\(changed[0].name) is on your missing list." : "\(changed.count) items marked missing."
             }
         case let .found(target, count, phrase):
-            statusView(title: "Found it?", target: target, count: count, phrase: phrase, verb: "Mark found", tint: .accentColor, engine: engine) {
+            statusView(title: "Found it?", target: target, count: count, phrase: phrase, verb: "Mark found", tint: .green, engine: engine) {
                 let changed = engine.markFound(target, count: count)
                 return changed.count == 1 ? "Glad \(changed[0].name) turned up." : "\(changed.count) items found."
             }
@@ -115,7 +115,7 @@ struct CommandResultCard: View {
 
         case let .new(name, category):
             HStack(spacing: 12) {
-                Monogram(name: name, size: 48)
+                CategoryTile(category: category, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name).font(.headline)
                     Text(p.quantity.map { "New · \($0) · \(category.title)" } ?? "New · \(category.title)")
@@ -210,7 +210,7 @@ struct CommandResultCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(only.name).font(.subheadline).foregroundStyle(.secondary)
                     if let place = only.place {
-                        Text(place.name).font(.title2.weight(.semibold))
+                        Text(place.name).font(Theme.display(26))
                     }
                     if let spot = only.spot {
                         Text(spot.name).font(.body)
@@ -260,7 +260,7 @@ struct CommandResultCard: View {
     @ViewBuilder
     private func countView(query: String, category: ItemCategory?, items: [Item], total: Int, place: Place?) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text("\(total)").font(.system(size: 44, weight: .semibold)).monospacedDigit().contentTransition(.numericText())
+            Text("\(total)").font(Theme.display(48)).monospacedDigit().contentTransition(.numericText())
             VStack(alignment: .leading) {
                 Text(category?.title.lowercased() ?? (query.isEmpty ? "things" : query)).font(.title3)
                 if let place { Text("at \(place.name)").foregroundStyle(.secondary) }

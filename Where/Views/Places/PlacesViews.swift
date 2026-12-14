@@ -24,6 +24,7 @@ struct PlacesListView: View {
             }
             .onMove(perform: move)
         }
+        .paperBackground()
         .navigationTitle("Places")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { EditButton() }
@@ -113,6 +114,7 @@ struct PlaceDetailView: View {
             }
             }
         }
+        .paperBackground()
         .navigationTitle(place.name)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -200,6 +202,7 @@ struct PlaceEditorSheet: View {
                     Text("Other names you use for this place, separated by commas, so “my jacket is at grandma's” lands here.")
                 }
             }
+            .paperBackground()
             .navigationTitle(place == nil ? "New place" : "Edit place")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

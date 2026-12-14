@@ -69,10 +69,14 @@ struct PhotoField: View {
                 if let data = thumbnail ?? photo, let image = UIImage(data: data) {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
-                    Theme.placeholderFill
-                    Image(systemName: "camera")
-                        .font(.title2)
-                        .foregroundStyle(.secondary)
+                    CategoryTile(category: category, size: 84)
+                    Image(systemName: "camera.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(width: 26, height: 26)
+                        .background(Theme.surface, in: Circle())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .padding(6)
                 }
             }
             .frame(width: 84, height: 84)

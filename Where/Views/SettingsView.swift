@@ -47,6 +47,7 @@ struct SettingsView: View {
                         .font(.subheadline)
                 }
             }
+            .paperBackground()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }

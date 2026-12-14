@@ -28,7 +28,7 @@ struct ItemListView: View {
                             .tint(Color.primary)
                             .swipeActions(edge: .trailing) {
                                 if kind == .missing {
-                                    Button("Found") { item.markFound(); try? context.save() }.tint(Color.accentColor)
+                                    Button("Found") { item.markFound(); try? context.save() }.tint(.green)
                                     if item.isBundle {
                                         Button("Write off", role: .destructive) {
                                             if item.removeMissing() { context.delete(item) }
@@ -51,6 +51,7 @@ struct ItemListView: View {
                                        systemImage: kind == .missing ? "checkmark.circle" : "tray")
             }
         }
+        .paperBackground()
         .navigationTitle(kind == .missing ? "Missing" : "Unplaced")
         .sheet(item: $editor) { ItemEditorSheet(mode: $0.mode) }
     }

@@ -87,7 +87,7 @@ struct ItemEditorSheet: View {
                         .textInputAutocapitalization(.sentences)
                     Picker("Category", selection: $draft.category) {
                         ForEach(ItemCategory.allCases) { category in
-                            Text(category.title).tag(category)
+                            Text("\(category.emoji)  \(category.title)").tag(category)
                         }
                     }
                 }
@@ -119,12 +119,12 @@ struct ItemEditorSheet: View {
                                 Text("Missing")
                                 Spacer()
                                 Text("\(draft.missing)").monospacedDigit()
-                                    .foregroundStyle(draft.missing > 0 ? .orange : .secondary)
+                                    .foregroundStyle(draft.missing > 0 ? Theme.missing : Theme.secondaryInk)
                             }
                         }
                     } else {
                         Toggle("Missing", isOn: Binding(get: { draft.missing > 0 }, set: { draft.missing = $0 ? 1 : 0 }))
-                            .tint(.orange)
+                            .tint(Theme.missing)
                     }
                 } footer: {
                     Text("Use a bundle for small things you keep together, like 6 pairs of black socks.")
@@ -142,6 +142,7 @@ struct ItemEditorSheet: View {
                     }
                 }
             }
+            .paperBackground()
             .navigationTitle(editingItem == nil ? "New item" : "Edit item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
