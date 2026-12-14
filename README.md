@@ -40,8 +40,12 @@ You need a Mac with Xcode 16 or newer (Xcode 26 to get the Apple Intelligence pa
 The project already asks for the iCloud (CloudKit) and Push capabilities. With a paid Apple Developer account, Xcode registers the container the first time you build with your team. Check in **Signing & Capabilities → iCloud** that CloudKit is ticked and the container `iCloud.com.ezgz.where` is ticked (press ↻ if it's red).
 
 - Sign in to iCloud on the phone. Data syncs to every device on the same Apple ID.
-- Before a TestFlight/App Store build, deploy the schema to production in the [CloudKit console](https://icloud.developer.apple.com/) (Schema → Deploy Schema Changes). Development builds don't need this.
+- Before using CloudKit in a TestFlight/App Store build, deploy the development schema to production in the [CloudKit console](https://icloud.developer.apple.com/) (Schema → Deploy Schema Changes). Apple rejects `cktool` imports to production.
 - **Free Apple account?** It can't use iCloud. Delete the `entitlements:` block from `project.yml`, regenerate, and the app runs with storage on the phone only. It switches to local storage by itself if iCloud isn't available.
+
+The schema is tracked in `cloudkit/schema.ckdb`. With a CloudKit management token saved using `xcrun cktool save-token`, run `scripts/cloudkit-schema.sh validate` to check it, or `scripts/cloudkit-schema.sh import` to validate and import it into development. Export the current server schema for comparison with `scripts/cloudkit-schema.sh export development /tmp/where-development.ckdb` (or use `production` to inspect the deployed version). The script defaults to the Where team and container; set `CLOUDKIT_TEAM_ID` and `CLOUDKIT_CONTAINER_ID` to override them.
+
+The initial schema was derived from the SwiftData models and Apple's Core Data mapping documentation. It has passed CloudKit schema validation, but a SwiftData schema-initialization run and cross-device sync have not yet verified it. Validate future model changes against SwiftData's generated schema before deploying them to production; CloudKit production schemas are additive.
 
 ## Tests
 
