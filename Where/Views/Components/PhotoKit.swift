@@ -69,12 +69,14 @@ struct PhotoField: View {
                 if let data = thumbnail ?? photo, let image = UIImage(data: data) {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
-                    category.tint.opacity(0.16)
-                    Text(category.emoji).font(.system(size: 40))
+                    Theme.placeholderFill
+                    Image(systemName: "camera")
+                        .font(.title2)
+                        .foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 92, height: 92)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .frame(width: 84, height: 84)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
 
             VStack(alignment: .leading, spacing: 10) {
                 if CameraPicker.isAvailable {
@@ -91,7 +93,7 @@ struct PhotoField: View {
                 }
             }
             .buttonStyle(.borderless)
-            .font(.subheadline.weight(.medium))
+            .font(.subheadline)
         }
         .padding(.vertical, 4)
         .fullScreenCover(isPresented: $showCamera) {

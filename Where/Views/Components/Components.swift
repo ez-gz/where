@@ -1,131 +1,139 @@
 import SwiftUI
 import UIKit
 
+/// The whole visual system: system type, one accent, orange only for missing.
 enum Theme {
-    static let corner: CGFloat = 20
-    static let smallCorner: CGFloat = 14
-    static let cardBackground = Color(.secondarySystemGroupedBackground)
     static let pageBackground = Color(.systemGroupedBackground)
+    static let missing = Color.orange
+    static let placeholderFill = Color(.tertiarySystemFill)
 }
 
-/// Rounded card container used across the app.
-struct Card<Content: View>: View {
-    var padding: CGFloat = 16
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
-    }
-}
-
-/// An item's photo, or its category emoji on a tinted tile.
+/// An item's photo, or a quiet monogram when there isn't one.
 struct ItemThumb: View {
     let item: Item
-    var size: CGFloat = 52
+    var size: CGFloat = 44
     var useFullPhoto = false
 
     var body: some View {
         let data = useFullPhoto ? (item.photoData ?? item.thumbnailData) : (item.thumbnailData ?? item.photoData)
+        Monogram(name: item.name, imageData: data, size: size)
+            .overlay(alignment: .topTrailing) {
+                if item.isMissing {
+                    Circle()
+                        .fill(Theme.missing)
+                        .frame(width: max(size * 0.2, 8), height: max(size * 0.2, 8))
+                        .overlay(Circle().strokeBorder(Color(.systemBackground), lineWidth: 1.5))
+                        .offset(x: 2, y: -2)
+                }
+            }
+    }
+}
+
+/// A photo if there is one, otherwise the first letter of the name.
+struct Monogram: View {
+    let name: String
+    var imageData: Data?
+    var size: CGFloat = 44
+
+    var body: some View {
         ZStack {
-            if let data, let image = UIImage(data: data) {
+            if let imageData, let image = UIImage(data: imageData) {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
             } else {
-                item.category.tint.opacity(0.16)
-                Text(item.category.emoji)
-                    .font(.system(size: size * 0.5))
+                Theme.placeholderFill
+                Text(initial)
+                    .font(.system(size: size * 0.4, weight: .medium))
+                    .foregroundStyle(.secondary)
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
-        .overlay(alignment: .topTrailing) {
-            if item.isFullyMissing {
-                Image(systemName: "questionmark.circle.fill")
-                    .font(.system(size: max(size * 0.28, 12)))
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, .orange)
-                    .offset(x: 4, y: -4)
-            }
-        }
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+    }
+
+    private var initial: String {
+        name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? "·"
     }
 }
 
-/// One-line item row: thumb, name, location, counts.
+/// One-line item row: thumb, name, where it is.
 struct ItemRow: View {
     let item: Item
+    var showsLocation = true
 
     var body: some View {
         HStack(spacing: 12) {
-            ItemThumb(item: item, size: 46)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(item.name).font(.body.weight(.semibold)).lineLimit(1)
-                    if item.isBundle {
-                        Text("×\(item.quantity)")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.secondary)
-                    }
+            ItemThumb(item: item, size: 40)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.name).lineLimit(1)
+                if let detail {
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                HStack(spacing: 4) {
-                    if item.isMissing {
-                        Text(item.isBundle ? "\(item.missingCount) missing" : "Missing")
-                            .foregroundStyle(.orange)
-                            .fontWeight(.semibold)
-                        Text("·").foregroundStyle(.tertiary)
-                    }
-                    Text(item.locationText).foregroundStyle(.secondary)
-                }
-                .font(.subheadline)
-                .lineLimit(1)
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: 8)
+            if item.isMissing {
+                Text(item.isBundle ? "\(item.missingCount) missing" : "Missing")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.missing)
+            } else if item.isBundle {
+                Text("\(item.quantity)")
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
         }
         .contentShape(Rectangle())
     }
-}
 
-/// A capsule label: "Grandparents' house", "new".
-struct Pill: View {
-    let text: String
-    var systemImage: String?
-    var emoji: String?
-    var tint: Color = .accentColor
-    var filled = false
-
-    var body: some View {
-        HStack(spacing: 5) {
-            if let emoji { Text(emoji) }
-            if let systemImage { Image(systemName: systemImage) }
-            Text(text).lineLimit(1)
-        }
-        .font(.subheadline.weight(.semibold))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .foregroundStyle(filled ? .white : tint)
-        .background(filled ? tint : tint.opacity(0.14), in: Capsule())
+    private var detail: String? {
+        var parts: [String] = []
+        if showsLocation { parts.append(item.locationText) }
+        if item.isBundle, item.isMissing { parts.append("\(item.presentCount) of \(item.quantity)") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
-struct EmptyHint: View {
-    let emoji: String
-    let title: String
-    let message: String
+/// A plain label for a destination: "Home › Closet".
+struct Breadcrumb: View {
+    let parts: [(String, Bool)]   // (name, isNew)
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text(emoji).font(.system(size: 44))
-            Text(title).font(.headline)
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+        HStack(spacing: 4) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                if index > 0 {
+                    Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                Text(part.0).lineLimit(1)
+                if part.1 {
+                    Text("new")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Theme.placeholderFill, in: Capsule())
+                }
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 32)
+    }
+}
+
+/// A selectable chip, neutral unless chosen.
+struct Chip: View {
+    let text: String
+    var selected = false
+
+    var body: some View {
+        Text(text)
+            .font(.subheadline)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .background(selected ? Color.accentColor : Theme.placeholderFill, in: Capsule())
     }
 }
 

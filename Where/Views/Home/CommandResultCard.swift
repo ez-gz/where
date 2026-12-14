@@ -18,20 +18,19 @@ struct CommandResultCard: View {
     private var engine: CommandEngine { CommandEngine(context: context, currentPlaceUID: currentPlaceUID) }
 
     var body: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 14) {
-                if let doneMessage {
-                    HStack(spacing: 10) {
-                        Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(.green)
-                        Text(doneMessage).font(.body.weight(.semibold))
-                        Spacer()
-                        closeButton
-                    }
-                } else {
-                    content
+        VStack(alignment: .leading, spacing: 14) {
+            if let doneMessage {
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    Text(doneMessage)
+                    Spacer()
+                    closeButton
                 }
+            } else {
+                content
             }
         }
+        .padding(.vertical, 6)
         .successHaptic(trigger: successCount)
     }
 
@@ -53,7 +52,7 @@ struct CommandResultCard: View {
                 return changed.count == 1 ? "\(changed[0].name) is on your missing list." : "\(changed.count) items marked missing."
             }
         case let .found(target, count, phrase):
-            statusView(title: "Found it?", target: target, count: count, phrase: phrase, verb: "Mark found", tint: .green, engine: engine) {
+            statusView(title: "Found it?", target: target, count: count, phrase: phrase, verb: "Mark found", tint: .accentColor, engine: engine) {
                 let changed = engine.markFound(target, count: count)
                 return changed.count == 1 ? "Glad \(changed[0].name) turned up." : "\(changed.count) items found."
             }
@@ -81,12 +80,11 @@ struct CommandResultCard: View {
         case let .existing(id, alternatives):
             let selected = engine.item(chosenItem ?? id)
             HStack(spacing: 12) {
-                if let selected { ItemThumb(item: selected, size: 56) }
+                if let selected { ItemThumb(item: selected, size: 48) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Move").font(.caption.weight(.bold)).foregroundStyle(.secondary).textCase(.uppercase)
-                    Text(selected?.name ?? p.itemPhrase).font(.title3.weight(.bold))
+                    Text(selected?.name ?? p.itemPhrase).font(.headline)
                     if let selected, selected.hasLocation {
-                        Text("Now: \(selected.locationText)").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Now at \(selected.locationText)").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 Spacer()
@@ -95,11 +93,10 @@ struct CommandResultCard: View {
             if !alternatives.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        Text("Or:").font(.subheadline).foregroundStyle(.secondary)
                         ForEach([id] + alternatives, id: \.self) { option in
                             if let item = engine.item(option) {
                                 Button { chosenItem = option } label: {
-                                    Pill(text: item.name, tint: .accentColor, filled: (chosenItem ?? id) == option)
+                                    Chip(text: item.name, selected: (chosenItem ?? id) == option)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -118,16 +115,10 @@ struct CommandResultCard: View {
 
         case let .new(name, category):
             HStack(spacing: 12) {
-                ZStack {
-                    category.tint.opacity(0.16)
-                    Text(category.emoji).font(.system(size: 28))
-                }
-                .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                Monogram(name: name, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("New item").font(.caption.weight(.bold)).foregroundStyle(.secondary).textCase(.uppercase)
-                    Text(name).font(.title3.weight(.bold))
-                    Text(p.quantity.map { "\($0) · \(category.title)" } ?? category.title)
+                    Text(name).font(.headline)
+                    Text(p.quantity.map { "New · \($0) · \(category.title)" } ?? "New · \(category.title)")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -145,21 +136,19 @@ struct CommandResultCard: View {
                     engine.apply(p)
                     finish("Added \(name).")
                 } label: {
-                    Text("Add").frame(minWidth: 72)
+                    Text("Add").frame(minWidth: 64)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(p.destination.needsCurrentPlace)
             }
-            .controlSize(.large)
             if p.destination.needsCurrentPlace { hereHint }
 
         case let .category(category):
             let affected = engine.items.filter { $0.category == category }
             HStack {
-                Text(category.emoji).font(.system(size: 34))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Move all").font(.caption.weight(.bold)).foregroundStyle(.secondary).textCase(.uppercase)
-                    Text("\(category.title) (\(affected.count))").font(.title3.weight(.bold))
+                    Text("All \(category.title.lowercased())").font(.headline)
+                    Text("\(affected.count) \(affected.count == 1 ? "item" : "items")").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
                 closeButton
@@ -172,30 +161,30 @@ struct CommandResultCard: View {
         }
     }
 
-    @ViewBuilder
     private func destinationPills(_ d: Destination, engine: CommandEngine) -> some View {
         let place = engine.place(d.placeID)
-        HStack(spacing: 6) {
-            Image(systemName: "arrow.turn.down.right").foregroundStyle(.tertiary)
-            if d.needsCurrentPlace {
-                Pill(text: "Here", systemImage: "location.fill")
-            }
-            if let place {
-                Pill(text: place.name, emoji: place.emoji)
-            } else if let name = d.newPlaceName {
-                Pill(text: "\(name) · new place", emoji: PlaceEmoji.guess(name), tint: .purple)
-            }
-            if let spot = engine.spot(d.spotID) {
-                Pill(text: spot.name, tint: .secondary)
-            } else if let name = d.newSpotName {
-                Pill(text: "\(name) · new spot", tint: .purple)
-            }
+        var parts: [(String, Bool)] = []
+        if d.needsCurrentPlace { parts.append(("Here", false)) }
+        if let place {
+            parts.append((place.name, false))
+        } else if let name = d.newPlaceName {
+            parts.append((name, true))
         }
+        if let spot = engine.spot(d.spotID) {
+            parts.append((spot.name, false))
+        } else if let name = d.newSpotName {
+            parts.append((name, true))
+        }
+        return HStack(spacing: 8) {
+            Text("To").foregroundStyle(.secondary)
+            Breadcrumb(parts: parts)
+        }
+        .font(.subheadline)
     }
 
     private var hereHint: some View {
-        Text("Pick where you are at the top of the screen, then try again.")
-            .font(.footnote).foregroundStyle(.orange)
+        Text("Set where you are under Places, then try again.")
+            .font(.footnote).foregroundStyle(.secondary)
     }
 
     private func confirmRow(_ needsHere: Bool, verb: String, action: @escaping () -> String) -> some View {
@@ -204,11 +193,10 @@ struct CommandResultCard: View {
             HStack {
                 Button("Cancel", action: onDone).buttonStyle(.bordered)
                 Spacer()
-                Button { finish(action()) } label: { Text(verb).frame(minWidth: 72) }
+                Button { finish(action()) } label: { Text(verb).frame(minWidth: 64) }
                     .buttonStyle(.borderedProminent)
                     .disabled(needsHere)
             }
-            .controlSize(.large)
         }
     }
 
@@ -218,22 +206,22 @@ struct CommandResultCard: View {
     private func findView(query: String, items: [Item], category: ItemCategory?) -> some View {
         if let only = items.first, items.count == 1 {
             HStack(alignment: .top, spacing: 14) {
-                ItemThumb(item: only, size: 96, useFullPhoto: true)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(only.name).font(.title3.weight(.bold))
-                    if only.isFullyMissing {
-                        Pill(text: "Missing", systemImage: "questionmark", tint: .orange)
-                    }
+                ItemThumb(item: only, size: 84, useFullPhoto: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(only.name).font(.subheadline).foregroundStyle(.secondary)
                     if let place = only.place {
-                        Text("\(place.emoji) \(place.name)").font(.title2.weight(.heavy))
+                        Text(place.name).font(.title2.weight(.semibold))
                     }
                     if let spot = only.spot {
-                        Text(spot.name).font(.headline).foregroundStyle(.secondary)
+                        Text(spot.name).font(.body)
                     }
                     if !only.hasLocation {
-                        Text("Unplaced. Tap to give it a place.").foregroundStyle(.secondary)
+                        Text("Unplaced").font(.title2.weight(.semibold))
+                        Text("Tap to give it a place.").font(.subheadline).foregroundStyle(.secondary)
                     }
-                    if only.isBundle {
+                    if only.isFullyMissing {
+                        Text("Marked missing").font(.subheadline).foregroundStyle(Theme.missing)
+                    } else if only.isBundle {
                         Text(only.countText).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
@@ -259,7 +247,7 @@ struct CommandResultCard: View {
             .buttonStyle(.bordered)
         } else {
             HStack {
-                Text(category.map { "\($0.emoji) \($0.title)" } ?? "Matches for “\(query)”").font(.headline)
+                Text(category.map(\.title) ?? "Matches for “\(query)”").font(.headline)
                 Spacer()
                 closeButton
             }
@@ -272,9 +260,9 @@ struct CommandResultCard: View {
     @ViewBuilder
     private func countView(query: String, category: ItemCategory?, items: [Item], total: Int, place: Place?) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text("\(total)").font(.system(size: 56, weight: .heavy, design: .rounded)).contentTransition(.numericText())
+            Text("\(total)").font(.system(size: 44, weight: .semibold)).monospacedDigit().contentTransition(.numericText())
             VStack(alignment: .leading) {
-                Text(category?.title.lowercased() ?? (query.isEmpty ? "things" : query)).font(.title3.weight(.semibold))
+                Text(category?.title.lowercased() ?? (query.isEmpty ? "things" : query)).font(.title3)
                 if let place { Text("at \(place.name)").foregroundStyle(.secondary) }
             }
             Spacer()
@@ -282,7 +270,7 @@ struct CommandResultCard: View {
         }
         let missing = items.reduce(0) { $0 + $1.missingCount }
         if missing > 0 {
-            Text("Plus \(missing) missing.").font(.subheadline).foregroundStyle(.orange)
+            Text("Plus \(missing) missing.").font(.subheadline).foregroundStyle(Theme.missing)
         }
         if !items.isEmpty { groupedByPlace(items) }
     }
@@ -297,7 +285,7 @@ struct CommandResultCard: View {
             return false
         }
         HStack {
-            Text(spot.map { "\(place?.emoji ?? "📍") \(place?.name ?? "") · \($0.name)" } ?? place.map { "\($0.emoji) \($0.name)" } ?? "Here")
+            Text(spot.map { "\(place?.name ?? "") › \($0.name)" } ?? place?.name ?? "Here")
                 .font(.headline)
             Spacer()
             closeButton
@@ -328,12 +316,11 @@ struct CommandResultCard: View {
         HStack {
             Button("Cancel", action: onDone).buttonStyle(.bordered)
             Spacer()
-            Button { finish(action()) } label: { Text(verb).frame(minWidth: 72) }
+            Button { finish(action()) } label: { Text(verb).frame(minWidth: 64) }
                 .buttonStyle(.borderedProminent)
                 .tint(tint)
                 .disabled(items.isEmpty)
         }
-        .controlSize(.large)
     }
 
     @ViewBuilder
@@ -380,7 +367,7 @@ struct CommandResultCard: View {
         return VStack(alignment: .leading, spacing: 12) {
             ForEach(keys, id: \.self) { key in
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(key).font(.caption.weight(.bold)).foregroundStyle(.secondary).textCase(.uppercase)
+                    Text(key).font(.footnote).foregroundStyle(.secondary)
                     itemList(groups[key] ?? [])
                 }
             }

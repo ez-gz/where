@@ -84,11 +84,10 @@ struct ItemEditorSheet: View {
 
                 Section {
                     TextField("Name, like Burberry trench coat", text: $draft.name)
-                        .font(.title3.weight(.semibold))
                         .textInputAutocapitalization(.sentences)
                     Picker("Category", selection: $draft.category) {
                         ForEach(ItemCategory.allCases) { category in
-                            Text("\(category.emoji)  \(category.title)").tag(category)
+                            Text(category.title).tag(category)
                         }
                     }
                 }
@@ -102,8 +101,7 @@ struct ItemEditorSheet: View {
                     Text("Where it is")
                 } footer: {
                     if draft.placeID == nil && draft.newPlaceName == nil {
-                        Label("This item will be unplaced. You can still save it.", systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
+                        Text("No place yet. You can still save it and give it one later.")
                     }
                 }
 
@@ -202,7 +200,7 @@ struct ItemEditorSheet: View {
                     draft.newPlaceName = nil
                     if selectedPlace?.sortedSpots.contains(where: { $0.uid == draft.spotID }) != true { draft.spotID = nil }
                 } label: {
-                    Text("\(place.emoji) \(place.name)")
+                    Text(place.name)
                 }
             }
             Divider()
@@ -237,7 +235,7 @@ struct ItemEditorSheet: View {
 
     private var placeLabel: String {
         if let name = draft.newPlaceName { return "\(name) (new)" }
-        if let place = selectedPlace { return "\(place.emoji) \(place.name)" }
+        if let place = selectedPlace { return place.name }
         return "Unplaced"
     }
 

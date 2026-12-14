@@ -12,12 +12,9 @@ struct PlacesListView: View {
         List {
             ForEach(places) { place in
                 NavigationLink(value: place) {
-                    HStack(spacing: 12) {
-                        Text(place.emoji).font(.title2)
-                        VStack(alignment: .leading) {
-                            Text(place.name).font(.body.weight(.semibold))
-                            Text("\(place.itemCount) things · \(place.sortedSpots.count) spots").font(.subheadline).foregroundStyle(.secondary)
-                        }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(place.name)
+                        Text(summary(place)).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 .swipeActions {
@@ -36,6 +33,12 @@ struct PlacesListView: View {
         }
         .sheet(item: $editing) { PlaceEditorSheet(place: $0.place) }
         .placeDeleteConfirmation($pendingDelete)
+    }
+
+    private func summary(_ place: Place) -> String {
+        let things = place.itemCount, spots = place.sortedSpots.count
+        let thingText = "\(things) \(things == 1 ? "thing" : "things")"
+        return spots == 0 ? thingText : "\(thingText) · \(spots) \(spots == 1 ? "spot" : "spots")"
     }
 
     private func move(from source: IndexSet, to destination: Int) {
@@ -65,28 +68,25 @@ struct PlaceDetailView: View {
     var body: some View {
         List {
             Section {
-                HStack(spacing: 14) {
-                    Text(place.emoji).font(.system(size: 44))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(place.itemCount) \(place.itemCount == 1 ? "thing" : "things")").font(.headline)
-                        if place.uid.uuidString == currentPlaceUID {
-                            Label("You're here", systemImage: "location.fill").font(.subheadline).foregroundStyle(Color.accentColor)
-                        } else {
-                            Button("I'm here now") { currentPlaceUID = place.uid.uuidString }.font(.subheadline)
-                        }
+                LabeledContent("Things", value: "\(place.itemCount)")
+                if place.uid.uuidString == currentPlaceUID {
+                    Label("You're here", systemImage: "location.fill")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button { currentPlaceUID = place.uid.uuidString } label: {
+                        Label("I'm here now", systemImage: "location")
                     }
                 }
-                .padding(.vertical, 4)
             }
 
             ForEach(place.sortedSpots) { spot in
                 Section {
                     let spotItems = spot.itemList.sorted { $0.name < $1.name }
                     if spotItems.isEmpty {
-                        Text("Empty").foregroundStyle(.tertiary)
+                        Text("Empty").foregroundStyle(.secondary)
                     }
                     ForEach(spotItems) { item in
-                        Button { editor = EditorRoute(mode: .edit(item)) } label: { ItemRow(item: item) }.buttonStyle(.plain)
+                        Button { editor = EditorRoute(mode: .edit(item)) } label: { ItemRow(item: item, showsLocation: false) }.tint(Color.primary)
                     }
                 } header: {
                     HStack {
@@ -96,18 +96,21 @@ struct PlaceDetailView: View {
                             Button("Add item here") { addItem(spot: spot) }
                             Button("Rename") { spotName = spot.name; renamingSpot = spot }
                             Button("Delete spot", role: .destructive) { spotToDelete = spot }
-                        } label: { Image(systemName: "ellipsis.circle") }
+                        } label: { Image(systemName: "ellipsis") }
+                        .textCase(nil)
                     }
                 }
             }
 
+            if place.sortedSpots.isEmpty || !looseItems.isEmpty {
             Section(place.sortedSpots.isEmpty ? "Things" : "Elsewhere in \(place.name)") {
                 if looseItems.isEmpty {
-                    Text("Nothing").foregroundStyle(.tertiary)
+                    Text("Nothing here yet").foregroundStyle(.secondary)
                 }
                 ForEach(looseItems) { item in
-                    Button { editor = EditorRoute(mode: .edit(item)) } label: { ItemRow(item: item) }.buttonStyle(.plain)
+                    Button { editor = EditorRoute(mode: .edit(item)) } label: { ItemRow(item: item, showsLocation: false) }.tint(Color.primary)
                 }
+            }
             }
         }
         .navigationTitle(place.name)
@@ -173,30 +176,20 @@ struct PlaceEditorRoute: Identifiable {
     let place: Place?
 }
 
-/// Add or edit a place: name, emoji, other names the parser should accept.
+/// Add or edit a place: its name and other names the parser should accept.
 struct PlaceEditorSheet: View {
     let place: Place?
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query private var places: [Place]
     @State private var name = ""
-    @State private var emoji = "📍"
     @State private var aliases = ""
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    HStack(spacing: 12) {
-                        TextField("📍", text: $emoji)
-                            .font(.system(size: 34))
-                            .frame(width: 52)
-                            .multilineTextAlignment(.center)
-                            .onChange(of: emoji) { _, value in
-                                if value.count > 1, let last = value.last { emoji = String(last) }
-                            }
-                        TextField("Name", text: $name).font(.title3.weight(.semibold))
-                    }
+                    TextField("Name", text: $name)
                 }
                 Section {
                     TextField("grandma, grandpa", text: $aliases)
@@ -219,12 +212,8 @@ struct PlaceEditorSheet: View {
             .onAppear {
                 if let place {
                     name = place.name
-                    emoji = place.emoji
                     aliases = place.aliases
                 }
-            }
-            .onChange(of: name) { _, value in
-                if place == nil, emoji == "📍" || emoji.isEmpty { emoji = PlaceEmoji.guess(value) }
             }
         }
     }
@@ -237,7 +226,7 @@ struct PlaceEditorSheet: View {
             return created
         }()
         target.name = trimmed
-        target.emoji = emoji.isEmpty ? "📍" : emoji
+        if place == nil { target.emoji = PlaceEmoji.guess(trimmed) }
         target.aliases = aliases
         try? context.save()
         dismiss()

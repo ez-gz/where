@@ -13,7 +13,6 @@ struct WhereApp: App {
     var body: some Scene {
         WindowGroup {
             WhereHomeView()
-                .fontDesign(.rounded)
                 .task {
                     WhereStore.seedIfNeeded(container.mainContext)
                     // Teaches Siri the names of your items for "Where's my … in where".
