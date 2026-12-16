@@ -19,7 +19,7 @@ struct SettingsView: View {
                 }
 
                 Section("Sync") {
-                    LabeledContent("Storage", value: "iCloud, private to you")
+                    LabeledContent("Storage", value: "On device; iCloud when available")
                     LabeledContent("Things", value: "\(items.count)")
                     LabeledContent("Places", value: "\(places.count)")
                 }
