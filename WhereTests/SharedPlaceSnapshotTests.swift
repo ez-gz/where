@@ -66,6 +66,35 @@ final class SharedPlaceSnapshotTests: XCTestCase {
     }
 
     @MainActor
+    func testItemEditorPreservesFieldsSyncedWhileEditing() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let place = Place(name: "Home")
+        context.insert(place)
+        let spot = Spot(name: "Closet", place: place)
+        context.insert(spot)
+        let item = Item(name: "Coat", category: .outerwear, place: place, spot: spot)
+        context.insert(item)
+        try context.save()
+        let initial = ItemDraft(item: item)
+        var draft = initial
+        draft.notes = "For winter"
+
+        item.name = "Raincoat"
+        item.move(to: place, spot: nil)
+        item.setQuantity(2)
+        item.setMissing(1)
+        let engine = CommandEngine(context: context, currentPlaceUID: "")
+        draft.apply(to: item, changesSince: initial, using: engine)
+
+        XCTAssertEqual(item.name, "Raincoat")
+        XCTAssertEqual(item.notes, "For winter")
+        XCTAssertEqual(item.quantity, 2)
+        XCTAssertEqual(item.missingCount, 1)
+        XCTAssertNil(item.spot)
+    }
+
+    @MainActor
     func testRejectsUnsafeQuantityBeforeApplyingSnapshot() throws {
         let container = try makeContainer()
         let context = container.mainContext

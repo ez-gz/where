@@ -41,6 +41,33 @@ struct ItemDraft {
         newPlaceName = destination.newPlaceName
         newSpotName = destination.newSpotName
     }
+
+    private var destination: Destination {
+        Destination(placeID: placeID, spotID: spotID, newPlaceName: newPlaceName, newSpotName: newSpotName)
+    }
+
+    @MainActor
+    func apply(to item: Item, changesSince initial: ItemDraft?, using engine: CommandEngine) {
+        if initial?.name != name { item.name = name.trimmingCharacters(in: .whitespaces) }
+        if initial?.category != category { item.category = category }
+        if initial?.quantity != quantity { item.setQuantity(quantity) }
+        if initial?.notes != notes { item.notes = notes }
+        if initial == nil || initial?.photo != photo || initial?.thumbnail != thumbnail {
+            item.photoData = photo
+            item.thumbnailData = thumbnail
+        }
+        if initial?.destination != destination {
+            let (place, spot) = engine.materialize(destination)
+            let previousMissing = item.missingCount
+            let previousMissingSince = item.missingSince
+            item.move(to: place, spot: spot)
+            if initial?.missing == missing && item.missingCount != previousMissing {
+                item.missingCount = previousMissing
+                item.missingSince = previousMissingSince
+            }
+        }
+        if initial?.missing != missing { item.setMissing(missing) }
+    }
 }
 
 /// The one sheet for adding and editing an item. Tapping any item opens it.
@@ -61,6 +88,7 @@ struct ItemEditorSheet: View {
     @AppStorage("currentPlaceUID") private var currentPlaceUID = ""
 
     @State private var draft = ItemDraft()
+    @State private var initialDraft: ItemDraft?
     @State private var loaded = false
     @State private var confirmDelete = false
     @State private var newPlacePrompt = false
@@ -264,27 +292,21 @@ struct ItemEditorSheet: View {
             draft = ItemDraft(item: item)
         }
         if let fixedPlaceID { draft.placeID = fixedPlaceID }
+        if editingItem != nil { initialDraft = draft }
     }
 
     private func save() {
         let engine = CommandEngine(context: context, currentPlaceUID: currentPlaceUID)
-        let (place, spot) = engine.materialize(Destination(placeID: draft.placeID, spotID: draft.spotID,
-                                                           newPlaceName: draft.newPlaceName, newSpotName: draft.newSpotName))
         let item: Item
         if let existing = editingItem {
+            guard let initialDraft, existing.modelContext === context, !existing.isDeleted else { dismiss(); return }
             item = existing
+            draft.apply(to: item, changesSince: initialDraft, using: engine)
         } else {
             item = Item(name: "", category: draft.category)
             context.insert(item)
+            draft.apply(to: item, changesSince: nil, using: engine)
         }
-        item.name = draft.name.trimmingCharacters(in: .whitespaces)
-        item.category = draft.category
-        item.setQuantity(draft.quantity)
-        item.notes = draft.notes
-        item.photoData = draft.photo
-        item.thumbnailData = draft.thumbnail
-        item.move(to: place, spot: spot)
-        item.setMissing(draft.missing)
         try? context.save()
         onSaved?(item)
         dismiss()
