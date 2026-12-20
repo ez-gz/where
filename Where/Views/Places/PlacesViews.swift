@@ -4,6 +4,7 @@ import SwiftData
 /// All places: add, rename, reorder, delete. Home is just another place.
 struct PlacesListView: View {
     @Environment(\.modelContext) private var context
+    @Environment(PlaceSharing.self) private var sharing
     @Query(sort: [SortDescriptor(\Place.sortIndex), SortDescriptor(\Place.createdAt)]) private var places: [Place]
     @State private var editing: PlaceEditorRoute?
     @State private var pendingDelete: Place?
@@ -23,6 +24,18 @@ struct PlacesListView: View {
                 }
             }
             .onMove(perform: move)
+            if !sharing.guests.isEmpty {
+                Section("Shared with you") {
+                    ForEach(sharing.guests) { guest in
+                        NavigationLink(value: SharedPlaceRoute(zone: guest.id)) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(guest.place.name)
+                                Text(summary(guest.place)).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
         }
         .paperBackground()
         .navigationTitle("Places")
@@ -53,8 +66,10 @@ struct PlacesListView: View {
 /// One place: what's in each spot.
 struct PlaceDetailView: View {
     let place: Place
+    var isSharedWithMe = false
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(PlaceSharing.self) private var sharing
     @AppStorage("currentPlaceUID") private var currentPlaceUID = ""
     @State private var editor: EditorRoute?
     @State private var editingPlace: PlaceEditorRoute?
@@ -63,6 +78,10 @@ struct PlaceDetailView: View {
     @State private var spotName = ""
     @State private var renamingSpot: Spot?
     @State private var spotToDelete: Spot?
+    @State private var confirmInvite = false
+    @State private var preparingInvite = false
+    @State private var invitation: PlaceInvitation?
+    @State private var invitationError: String?
 
     private var looseItems: [Item] { place.itemList.filter { $0.spot == nil }.sorted { $0.name < $1.name } }
 
@@ -70,7 +89,9 @@ struct PlaceDetailView: View {
         List {
             Section {
                 LabeledContent("Things", value: "\(place.itemCount)")
-                if place.uid.uuidString == currentPlaceUID {
+                if isSharedWithMe {
+                    Label("Shared with you", systemImage: "person.2")
+                } else if place.uid.uuidString == currentPlaceUID {
                     Label("You're here", systemImage: "location.fill")
                         .foregroundStyle(.secondary)
                 } else {
@@ -122,13 +143,31 @@ struct PlaceDetailView: View {
                     Button { addItem(spot: nil) } label: { Label("Add item", systemImage: "plus") }
                     Button { spotName = ""; spotPrompt = true } label: { Label("Add spot", systemImage: "square.stack.3d.down.right") }
                     Button { editingPlace = PlaceEditorRoute(place: place) } label: { Label("Edit place", systemImage: "pencil") }
-                    Button(role: .destructive) { pendingDelete = place } label: { Label("Delete place", systemImage: "trash") }
+                    if !isSharedWithMe {
+                        Button { confirmInvite = true } label: { Label("Invite by link", systemImage: "person.badge.plus") }
+                            .disabled(preparingInvite)
+                        Button(role: .destructive) { pendingDelete = place } label: { Label("Delete place", systemImage: "trash") }
+                            .disabled(preparingInvite)
+                    }
                 } label: { Image(systemName: "ellipsis.circle") }
             }
         }
-        .sheet(item: $editor) { ItemEditorSheet(mode: $0.mode) }
+        .sheet(item: $editor) { ItemEditorSheet(mode: $0.mode, fixedPlaceID: isSharedWithMe ? place.uid : nil) }
         .sheet(item: $editingPlace) { PlaceEditorSheet(place: $0.place) }
+        .sheet(item: $invitation) { PlaceInvitationView(invitation: $0, name: place.name) }
         .placeDeleteConfirmation($pendingDelete) { dismiss() }
+        .confirmationDialog("Invite by link?", isPresented: $confirmInvite, titleVisibility: .visible) {
+            Button("Get invitation link") { Task { await prepareInvitation() } }
+        } message: {
+            Text("Anyone with the link can edit this place, including its spots, items and photos. Your other places and unplaced items aren't shared.")
+        }
+        .alert("Couldn't create invitation", isPresented: Binding(
+            get: { invitationError != nil }, set: { if !$0 { invitationError = nil } }
+        )) {
+            Button("OK", role: .cancel) { invitationError = nil }
+        } message: {
+            Text(invitationError ?? "")
+        }
         .alert("New spot", isPresented: $spotPrompt) {
             TextField("Hall closet", text: $spotName)
             Button("Add") {
@@ -170,6 +209,20 @@ struct PlaceDetailView: View {
         draft.placeID = place.uid
         draft.spotID = spot?.uid
         editor = EditorRoute(mode: .create(draft))
+    }
+
+    @MainActor
+    private func prepareInvitation() async {
+        guard !preparingInvite else { return }
+        preparingInvite = true
+        defer { preparingInvite = false }
+        do {
+            let share = try await sharing.makeShare(for: place)
+            guard let url = share.url, let cloud = sharing.cloud else { throw SharingError.linkUnavailable }
+            invitation = PlaceInvitation(share: share, url: url, cloud: cloud)
+        } catch {
+            invitationError = error.localizedDescription
+        }
     }
 }
 
@@ -247,6 +300,7 @@ private struct PlaceDeleteConfirmation: ViewModifier {
     @Binding var place: Place?
     var onDeleted: () -> Void
     @Environment(\.modelContext) private var context
+    @Environment(PlaceSharing.self) private var sharing
     @AppStorage("currentPlaceUID") private var currentPlaceUID = ""
 
     func body(content: Content) -> some View {
@@ -255,6 +309,7 @@ private struct PlaceDeleteConfirmation: ViewModifier {
                                    titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 if let place {
+                    let id = place.uid
                     if place.uid.uuidString == currentPlaceUID { currentPlaceUID = "" }
                     // Items lose their place and spot and show up as Unplaced.
                     for item in place.itemList {
@@ -262,14 +317,15 @@ private struct PlaceDeleteConfirmation: ViewModifier {
                         item.spot = nil
                     }
                     context.delete(place)
-                    try? context.save()
+                    if (try? context.save()) != nil { sharing.placeDeleted(id) }
                     onDeleted()
                 }
                 place = nil
             }
         } message: {
             let count = place?.itemList.count ?? 0
-            Text(count == 0 ? "It has nothing in it." : "\(count) \(count == 1 ? "item" : "items") will become unplaced. They won't be deleted.")
+            Text(count == 0 ? "Any invitation link to this place will stop working after iCloud syncs." :
+                    "\(count) \(count == 1 ? "item" : "items") will become unplaced. Any invitation link will stop working after iCloud syncs.")
         }
     }
 }
