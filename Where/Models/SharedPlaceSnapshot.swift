@@ -58,7 +58,7 @@ struct SharedPlaceSnapshot: Codable, Equatable {
         let spotIDs = Set(spots.map(\.id))
         guard id == placeID, spotIDs.count == spots.count, Set(items.map(\.id)).count == items.count,
               items.allSatisfy({ item in
-                  item.quantity > 0 && (0...item.quantity).contains(item.missingCount)
+                  (1...Int(Int32.max)).contains(item.quantity) && (0...item.quantity).contains(item.missingCount)
                       && (item.spotID.map(spotIDs.contains) ?? true)
               }) else { throw SharingError.invalidPlace }
     }
@@ -104,6 +104,7 @@ struct SharedPlaceSnapshot: Codable, Equatable {
 
     @discardableResult
     func apply(to context: ModelContext, existing: Place?) throws -> Place {
+        try validate(placeID: existing?.uid ?? id)
         let oldSpotIDs = Set((existing?.spots ?? []).map(\.uid))
         let oldItemIDs = Set((existing?.itemList ?? []).map(\.uid))
         let newSpotIDs = Set(spots.map(\.id)).subtracting(oldSpotIDs)

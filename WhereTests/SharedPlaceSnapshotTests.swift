@@ -66,6 +66,25 @@ final class SharedPlaceSnapshotTests: XCTestCase {
     }
 
     @MainActor
+    func testRejectsUnsafeQuantityBeforeApplyingSnapshot() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let place = Place(name: "Home")
+        context.insert(place)
+        let item = Item(name: "Coat", category: .outerwear, quantity: 2, place: place)
+        context.insert(item)
+        try context.save()
+        var snapshot = SharedPlaceSnapshot(place)
+
+        snapshot.items[0].quantity = Int(Int32.max)
+        XCTAssertNoThrow(try snapshot.validate(placeID: place.uid))
+        snapshot.items[0].quantity += 1
+        XCTAssertThrowsError(try snapshot.validate(placeID: place.uid))
+        XCTAssertThrowsError(try snapshot.apply(to: context, existing: place))
+        XCTAssertEqual(item.quantity, 2)
+    }
+
+    @MainActor
     func testRejectsCrossPlaceRecordIDsBeforeMutatingPersonalData() throws {
         let container = try makeContainer()
         let context = container.mainContext
