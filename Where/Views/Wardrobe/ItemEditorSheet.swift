@@ -52,6 +52,7 @@ struct ItemEditorSheet: View {
     }
 
     let mode: Mode
+    var fixedPlaceID: UUID? = nil
     var onSaved: ((Item) -> Void)? = nil
 
     @Environment(\.modelContext) private var context
@@ -93,7 +94,11 @@ struct ItemEditorSheet: View {
                 }
 
                 Section {
-                    placePicker
+                    if fixedPlaceID != nil {
+                        LabeledContent("Place", value: placeLabel)
+                    } else {
+                        placePicker
+                    }
                     if draft.placeID != nil || draft.newPlaceName != nil {
                         spotPicker
                     }
@@ -258,6 +263,7 @@ struct ItemEditorSheet: View {
         case let .edit(item):
             draft = ItemDraft(item: item)
         }
+        if let fixedPlaceID { draft.placeID = fixedPlaceID }
     }
 
     private func save() {

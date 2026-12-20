@@ -68,3 +68,10 @@ DEFINE SCHEMA
         GRANT WRITE TO "_creator",
         GRANT READ TO "_world"
     );
+
+    RECORD TYPE WhereSharedPlace (
+        "___recordID" REFERENCE,
+        snapshot ASSET,
+        GRANT WRITE TO "_creator",
+        GRANT READ TO "_world"
+    );

@@ -12,6 +12,7 @@ struct EditorRoute: Identifiable {
 @MainActor
 struct WhereHomeView: View {
     @Environment(\.modelContext) private var context
+    @Environment(PlaceSharing.self) private var sharing
     @Query(sort: \Item.name) private var items: [Item]
     @Query(sort: [SortDescriptor(\Place.sortIndex), SortDescriptor(\Place.createdAt)]) private var places: [Place]
     @AppStorage("currentPlaceUID") private var currentPlaceUID = ""
@@ -80,6 +81,7 @@ struct WhereHomeView: View {
             .navigationDestination(for: ItemCategory.self) { CategoryView(category: $0) }
             .navigationDestination(for: ItemListKind.self) { ItemListView(kind: $0) }
             .navigationDestination(for: Place.self) { PlaceDetailView(place: $0) }
+            .navigationDestination(for: SharedPlaceRoute.self) { SharedPlaceDestination(route: $0) }
             .navigationDestination(for: PlacesRoute.self) { _ in PlacesListView() }
             .sheet(item: $editor) { ItemEditorSheet(mode: $0.mode) }
             .sheet(isPresented: $showSettings) { SettingsView() }
@@ -255,11 +257,11 @@ struct WhereHomeView: View {
     private var placesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle(title: "Places") {
-                if !places.isEmpty {
+                if !places.isEmpty || !sharing.guests.isEmpty {
                     NavigationLink("Edit", value: PlacesRoute.all)
                 }
             }
-            if places.isEmpty {
+            if places.isEmpty && sharing.guests.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(PlaceSuggestion.all) { suggestion in
@@ -280,6 +282,19 @@ struct WhereHomeView: View {
                                         Label("I'm here now", systemImage: "location")
                                     }
                                 }
+                        }
+                        ForEach(sharing.guests) { guest in
+                            NavigationLink(value: SharedPlaceRoute(zone: guest.id)) {
+                                placeCard(guest.place)
+                                    .overlay(alignment: .topTrailing) {
+                                        Image(systemName: "person.2")
+                                            .font(.caption)
+                                            .foregroundStyle(Theme.secondaryInk)
+                                            .padding(10)
+                                            .accessibilityLabel("Shared with you")
+                                    }
+                            }
+                            .buttonStyle(.plain)
                         }
                         Button { newPlaceName = ""; newPlacePrompt = true } label: {
                             VStack(spacing: 6) {

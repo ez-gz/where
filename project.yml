@@ -29,6 +29,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSCameraUsageDescription: Take a photo of an item so you can recognize it later.
         UIBackgroundModes: [remote-notification]
+        CKSharingSupported: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
     entitlements:
       path: Where/Where.entitlements
       properties:
