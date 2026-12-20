@@ -71,27 +71,37 @@ to my inventory before confirming with me.
    JSON request (or run the MCP server with `--allow-local-only`). Never use
    that option in the ZOS LaunchAgent.
 
-3. **Install the stdio MCP server and ZOS LaunchAgent.** Run
-   `./scripts/install-where-mcp.sh --zos` as my login user (not sudo). On my
-   existing ZOS host, open **/admin/modules → Runs on your machine**, add device
+3. **Install the stdio MCP server and ZOS LaunchAgent.** If the LaunchAgent is
+   already loaded, stop it first with
+   `launchctl bootout gui/$(id -u)/dev.lowercaselabs.zos-device.where`.
+   Run `./scripts/install-where-mcp.sh --zos` as my login user (not sudo).
+   On my existing ZOS host, open **/admin/modules → Runs on your machine**, add device
    slug `where`, and copy the one-time token directly into
    `~/.zos-device/where.toml` (`chmod 600`). Set its URL to my host's
    `wss://…/actuator` endpoint; preserve the installed absolute command.
-   Run the printed `launchctl bootstrap` command from the same login session.
-   If the agent is already loaded, use
-   `launchctl kickstart -k gui/$(id -u)/dev.lowercaselabs.zos-device.where`
-   after updating its config. If an old `zos-device` lacks `install`, update it
-   to ZOS v3.4.0 or newer before retrying. ZOS should show seven `where_*`
-   tools; no catalog entry or inbound port on the Mac is needed.
-   Inventory is private: restrict access in ZOS policy to my intended client
-   before testing and retain write approvals. If remote calls hang, check for
-   Shortcuts permissions in the GUI session and check
+   If an old `zos-device` lacks `install`, update it to ZOS v3.4.0 or newer.
+
+   **Keep the LaunchAgent stopped until ZOS access is restricted.** Add (or
+   refresh) my ChatGPT custom MCP connector at the hosted ZOS HTTPS `/mcp`
+   endpoint and let me complete OAuth so you can identify the intended client
+   in ZOS. In **/admin/policy → Pattern rules**, add `where_*` → **deny** for
+   **All clients**. Check for existing rules that override this denial,
+   including broader per-client grants, and make sure no other client can
+   access these tools. For only my intended ChatGPT client, add
+   **allow** rules for the five read tools listed below and **ask (require
+   approval)** rules for `where_create_item` and `where_move_item`. Don't
+   replace those write approvals with **allow** if the client's trust settings
+   hide approval-gated tools.
+
+   Only then run the printed `launchctl bootstrap` command from the same
+   login session. No catalog entry or inbound port on the Mac is needed. If
+   remote calls hang, check for Shortcuts permissions in the GUI session and check
    `~/Library/Logs/zos-device-where.err.log` without exposing inventory or
    tokens. This bridge doesn't need Full Disk Access.
 
-4. **Verify in ChatGPT.** Add (or refresh) my custom MCP connector at the
-   hosted ZOS HTTPS `/mcp` endpoint and let me complete OAuth. Start in text
-   chat. Call `where_list_places`, `where_list_spots` with a place ID,
+4. **Verify in ChatGPT.** Refresh tool discovery if needed and start in text
+   chat. Confirm other ZOS clients cannot discover the Where tools. Call
+   `where_list_places`, `where_list_spots` with a place ID,
    `where_list_items`, `where_search_items`, and `where_get_item` with a known
    item ID. Verify the location on the phone and report only shape/counts in
    logs. With my approval, use `where_create_item` to create one clearly

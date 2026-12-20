@@ -28,6 +28,10 @@ if [[ "${1:-}" == --zos ]]; then
   if [[ ! -x "$bridge" ]]; then
     bridge="$(command -v zos-device)"
   fi
+  echo "Do not run the bootstrap command below until ZOS policy is in place."
   "$bridge" install where -- "$bin_dir/where-mcp"
-  echo "Register 'where' on ZOS, fill the private config, then follow the printed bootstrap command."
+  echo "1. Register 'where' on ZOS and fill the private config."
+  echo "2. In ZOS policy, deny where_* for all clients. Add exceptions only for the intended"
+  echo "   ChatGPT client, keep write approvals, and remove any grants for other clients."
+  echo "3. Only then run the printed bootstrap command."
 fi
