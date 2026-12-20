@@ -22,24 +22,6 @@ enum Theme {
     }
 }
 
-extension Color {
-    /// A colour that switches with light and dark mode.
-    init(light: UInt32, dark: UInt32) {
-        self.init(uiColor: UIColor { traits in
-            UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
-        })
-    }
-}
-
-extension UIColor {
-    convenience init(hex: UInt32) {
-        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255,
-                  green: CGFloat((hex >> 8) & 0xFF) / 255,
-                  blue: CGFloat(hex & 0xFF) / 255,
-                  alpha: 1)
-    }
-}
-
 /// A category's icon on its pastel tile. Used wherever there's no photo.
 struct CategoryTile: View {
     let category: ItemCategory

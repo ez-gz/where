@@ -47,6 +47,12 @@ The schema is tracked in `cloudkit/schema.ckdb`. With a CloudKit management toke
 
 The initial schema was derived from the SwiftData models and Apple's Core Data mapping documentation. It has passed CloudKit schema validation, but a SwiftData schema-initialization run and cross-device sync have not yet verified it. Validate future model changes against SwiftData's generated schema before deploying them to production; CloudKit production schemas are additive.
 
+## Mac companion and MCP
+
+WhereMac is a small native macOS 14+ companion for the private iCloud inventory.
+For signing, Shortcuts setup, the local stdio server, and connecting it to
+ZOS/ChatGPT, see the [Mac handoff](docs/HANDOFF-where-mcp.md).
+
 ## Tests
 
 `⌘U` in Xcode, or:
