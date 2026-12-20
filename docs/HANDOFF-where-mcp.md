@@ -99,6 +99,17 @@ to my inventory before confirming with me.
    `~/Library/Logs/zos-device-where.err.log` without exposing inventory or
    tokens. This bridge doesn't need Full Disk Access.
 
+   To show the bridge as **Where MCP** in the local Daemons app, copy the
+   included entry after running the installer:
+
+   ```sh
+   mkdir -p ~/.daemons
+   cp -n mcp/where.daemons.json ~/.daemons/where.json
+   ```
+
+   This entry uses the existing `where` LaunchAgent. Start it from Daemons
+   only after checking the ZOS policy above.
+
 4. **Verify in ChatGPT.** Refresh tool discovery if needed and start in text
    chat. Confirm other ZOS clients cannot discover the Where tools. Call
    `where_list_places`, `where_list_spots` with a place ID,

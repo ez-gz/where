@@ -20,7 +20,7 @@ Where are my things? A native iOS app for knowing where your clothes (and later,
 - **Siri, Shortcuts, Spotlight**: "Where's my trench coat in where", "Move my trench coat in where". On device, no Apple Intelligence needed.
 - **Apple Intelligence (optional)**: on iOS 26 phones that have it, the on-device model gets a turn when the built-in parser isn't sure. On every other phone (like an iPhone 14 Pro) the built-in parser does the work by itself.
 
-Not in v0.1 on purpose: colours, brands, seasons and outfits (a later "outfit planner" on the same data), move history, and the agent/MCP API (models carry stable `uid`s so it can come later).
+Not in v0.1 on purpose: colours, brands, seasons and outfits (a later "outfit planner" on the same data) and move history.
 
 ## Build and run on your iPhone
 
@@ -58,6 +58,8 @@ On an iPhone with where installed and iCloud signed in, open the link. The place
 ## Mac companion and MCP
 
 WhereMac is a small native macOS 14+ companion for the private iCloud inventory.
+The companion's stdio MCP server is packaged in [`mcp/`](mcp/), including its
+dependency lock and a Daemons entry for the local ZOS bridge.
 For signing, Shortcuts setup, the local stdio server, and connecting it to
 ZOS/ChatGPT, see the [Mac handoff](docs/HANDOFF-where-mcp.md).
 
