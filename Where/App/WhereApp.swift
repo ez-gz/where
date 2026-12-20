@@ -1,19 +1,40 @@
+import CloudKit
 import SwiftUI
 import SwiftData
 
 @main
 struct WhereApp: App {
+    @UIApplicationDelegateAdaptor(WhereAppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
     let container: ModelContainer
+    private let sharing = PlaceSharing.shared
 
     init() {
         container = WhereStore.makeContainer()
         WhereStore.shared = container
+        sharing.configure(container.mainContext)
     }
 
     var body: some Scene {
         WindowGroup {
             WhereHomeView()
+                .environment(sharing)
                 .tint(Theme.accent)
+                .task(id: scenePhase) {
+                    if scenePhase == .active { await sharing.refreshWhileActive() }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
+                    sharing.accountDidChange()
+                    Task { await sharing.refresh() }
+                }
+                .alert("Place sharing", isPresented: Binding(
+                    get: { sharing.errorMessage != nil },
+                    set: { if !$0 { sharing.errorMessage = nil } }
+                )) {
+                    Button("OK", role: .cancel) { sharing.errorMessage = nil }
+                } message: {
+                    Text(sharing.errorMessage ?? "")
+                }
                 .task {
                     WhereStore.seedIfNeeded(container.mainContext)
                     // Teaches Siri the names of your items for "Where's my … in where".

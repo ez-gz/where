@@ -30,6 +30,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSCameraUsageDescription: Take a photo of an item so you can recognize it later.
         UIBackgroundModes: [remote-notification]
+        CKSharingSupported: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
     entitlements:
       path: Where/Where.entitlements
       properties:
@@ -61,6 +64,8 @@ targets:
     sources:
       - path: WhereMac
       - path: Where/Models
+        excludes:
+          - SharedPlaceSnapshot.swift
     info:
       path: WhereMac/Info.plist
       properties:
