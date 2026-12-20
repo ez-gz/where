@@ -4,6 +4,7 @@ options:
   bundleIdPrefix: com.ezgz
   deploymentTarget:
     iOS: "17.0"
+    macOS: "14.0"
   createIntermediateGroups: true
 settings:
   base:
@@ -57,6 +58,43 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.ezgz.where.tests
+  WhereMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: WhereMac
+      - path: Where/Models
+        excludes:
+          - SharedPlaceSnapshot.swift
+    info:
+      path: WhereMac/Info.plist
+      properties:
+        CFBundleDisplayName: where for Mac
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+    entitlements:
+      path: WhereMac/WhereMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.ezgz.where]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.aps-environment: development
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ezgz.where.mac
+        CODE_SIGN_STYLE: Automatic
+  WhereMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: WhereMacTests
+    dependencies:
+      - target: WhereMac
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.ezgz.where.mac.tests
 schemes:
   Where:
     build:
@@ -70,3 +108,11 @@ schemes:
       gatherCoverageData: true
       targets:
         - WhereTests
+  WhereMac:
+    build:
+      targets:
+        WhereMac: all
+        WhereMacTests: [test]
+    test:
+      targets:
+        - WhereMacTests

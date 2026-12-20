@@ -55,6 +55,12 @@ On an iPhone with where installed and iCloud signed in, open the link. The place
 
 **Before testing on TestFlight or releasing:** import the updated schema into CloudKit Development (`scripts/cloudkit-schema.sh import`), then deploy it to Production in CloudKit Console. Test with two iPhones signed in to different iCloud accounts: send and open a link with where closed, reopen the link with where running, edit a spot and item on both phones, then stop sharing and check that the place disappears for the recipient.
 
+## Mac companion and MCP
+
+WhereMac is a small native macOS 14+ companion for the private iCloud inventory.
+For signing, Shortcuts setup, the local stdio server, and connecting it to
+ZOS/ChatGPT, see the [Mac handoff](docs/HANDOFF-where-mcp.md).
+
 ## Tests
 
 `⌘U` in Xcode, or:
