@@ -43,6 +43,10 @@ def test_mcp_tools_and_private_shortcut_round_trip() -> None:
                 "list_places": True,
                 "list_spots": True,
             }
+            annotations = {tool.name: tool.annotations for tool in result.tools}
+            assert annotations["move_item"].destructive_hint is True
+            assert annotations["move_item"].idempotent_hint is False
+            assert annotations["create_item"].destructive_hint is False
             invalid = await client.call_tool("get_item", {"itemId": "invalid"})
             assert invalid.is_error
             assert invalid.structured_content["error"]["code"] == "invalid_arguments"

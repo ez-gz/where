@@ -31,6 +31,8 @@ def tool(
     required: Sequence[str] = (),
     *,
     read_only: bool = True,
+    destructive: bool = False,
+    idempotent: bool | None = None,
     extra_schema: dict[str, Any] | None = None,
 ) -> types.Tool:
     return types.Tool(
@@ -45,7 +47,8 @@ def tool(
         },
         annotations=types.ToolAnnotations(
             read_only_hint=read_only,
-            destructive_hint=False,
+            destructive_hint=destructive,
+            idempotent_hint=idempotent,
             open_world_hint=False,
         ),
     )
@@ -92,6 +95,8 @@ TOOLS = {
             {"itemId": UUID, "placeId": UUID, "spotId": UUID},
             ["itemId"],
             read_only=False,
+            destructive=True,
+            idempotent=False,
             extra_schema={"anyOf": [{"required": ["placeId"]}, {"required": ["spotId"]}]},
         ),
         tool("list_places", "List places with their UUIDs.", {}),
